@@ -48,7 +48,7 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 #actions svg{flex:none}
 #bas{background:#202126;border-radius:28px 28px 0 0;padding:0 6px 14px}
 #panneau{display:flex;align-items:center;height:clamp(64px,10dvh,92px)}
-#menu{width:34px;display:flex;justify-content:center;color:#c4c6d0}
+#menu{width:44px;height:100%;display:flex;align-items:center;justify-content:center;color:#c4c6d0;touch-action:none}
 #aff{flex:1;text-align:center;font-size:2.6rem;margin:0;min-height:0;letter-spacing:0;font-weight:400;color:#e3e2e9;white-space:nowrap;overflow:hidden}
 #eff{width:44px;height:44px;border:0;background:none;color:#c4c6d0;display:flex;align-items:center;justify-content:center;visibility:hidden}
 #grille{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:0 4px}
@@ -74,9 +74,6 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 .ct{display:flex;align-items:center;gap:20px;padding:10px 22px;font-size:1.12rem}
 .ct:active{background:#24262c}
 .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#1b1c21;flex:none}
-#veille{background:#000;padding:0}
-@keyframes reveil{0%{opacity:0;filter:brightness(.35)}55%{opacity:.85;filter:brightness(.8)}100%{opacity:1;filter:none}}
-#clavier.reveil{animation:reveil .75s ease-out}
 </style>
 </head>
 <body>
@@ -84,15 +81,11 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 <video id="cam" playsinline muted></video>
 <canvas id="cv"></canvas>
 
-<!-- Écran 0 : démarrage -->
-<div class="ecran on" id="accueil">
-  <button class="bouton" id="go">Ouvrir le clavier</button>
-  <button class="bouton" id="params">Paramètres</button>
-  <div id="msg"></div>
+<div id="msg" style="display:none"></div>
 </div>
 
 <!-- Écran 1 : faux clavier d'appel -->
-<div class="ecran" id="clavier">
+<div class="ecran on" id="clavier">
   <div id="actions">
     <div class="act"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><path d="M19 7v6M16 10h6"/></svg><span>Créer un contact</span></div>
     <div class="act"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><path d="M19 7v6M16 10h6"/></svg><span>Ajouter à un contact</span></div>
@@ -115,7 +108,6 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 </div>
 
 <!-- Écran contacts (ouverture de l'appli) -->
-<div class="ecran" id="veille"></div>
 <div class="ecran" id="contacts">
   <div id="recherche"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Rechercher dans les contacts</span></div>
   <div id="liste">
@@ -154,18 +146,16 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 <div class="ecran" id="reglages">
   <div id="dbg"></div>
   <h2 style="margin:0 0 14px">Paramètres</h2>
-  <label for="cible" style="color:#aaa;margin-bottom:8px">Nombre à obtenir (ex. 281126)</label>
+  <label for="cible" style="color:#aaa;margin-bottom:8px">Date à obtenir (ex. 041226)</label>
   <input id="cible" type="tel" inputmode="numeric" autocomplete="off" placeholder="aucun">
-  <div class="aide">Ton clavier affichera : nombre du tiers × ce nombre. Divisé par le nombre du tiers, il redonne cette date (partie entière). Laisse vide pour utiliser la date du jour (JJMMAA).</div>
+  <div class="aide">Ton clavier affichera : (nombre du tiers ÷ jour du mois, partie entière) − cette date. Autrement dit : nombre du tiers ÷ jour − nombre affiché = cette date. Laisse vide pour utiliser la date du jour (JJMMAA).</div>
   <label for="vib" style="color:#aaa;margin:10px 0 8px">Vibration à la lecture (durée en ms)</label>
   <input id="vib" type="tel" inputmode="numeric" autocomplete="off" placeholder="80">
   <button class="bouton" id="vibtest">Tester la vibration</button>
   <div class="aide" id="vibres"></div>
   <label for="resol" style="color:#aaa;margin:10px 0 8px">Résolution de la caméra</label>
   <select id="resol" class="champ"><option value="hd">Standard (1080p)</option><option value="720">Rapide (720p)</option><option value="480">Très rapide (480p, essai)</option><option value="4k">Très fine (4K, plus lent)</option></select>
-  <div class="aide">Après un changement, recharge la page.</div>
-  <label for="attente" style="color:#aaa;margin:10px 0 8px">Écran pendant la lecture</label>
-  <select id="attente"><option value="noir">Écran noir (veille)</option><option value="contacts">Liste de contacts</option></select>
+  <div class="aide">Appliqué à la prochaine lecture.</div>
   <button class="bouton" id="datej">Utiliser la date du jour</button>
   <button class="bouton" id="test">Tester la caméra</button>
   <button class="bouton" id="raz">Effacer les lectures</button>
@@ -192,6 +182,7 @@ const ICONE_VM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
   const sous = c === '1' ? ICONE_VM : c === '0' ? '+' : (LETTRES[c] || '');
   b.innerHTML = '<span class="n">' + c + '</span><span class="l">' + sous + '</span>';
   if (c === '*') b.id = 'kstar';
+  else if (c === '#') b.id = 'kdiese';       // # : démarre la caméra arrière et la lecture
   else b.onclick = () => ajouter(c);
   $('grille').appendChild(b);
 });
@@ -221,12 +212,17 @@ function dateCible(){
   return z(d.getDate()) + z(d.getMonth() + 1) + z(d.getFullYear() % 100);
 }
 function calculer(){
+  // X = nombre du tiers, Y = jour du mois, A = date (Paramètres ou jour), Z = nombre à afficher
+  // Équation : X / Y − Z = A   donc   Z = X / Y − A   (X / Y en partie entière)
   const b = stable.replace(/\D/g, '');
   if (!b) return '';
   try {
-    const B = BigInt(b);
-    if (B === 0n) return '';
-    return (B * BigInt(dateCible())).toString();     // affiché ÷ nombre du tiers = date
+    const X = BigInt(b);
+    if (X === 0n) return '';
+    const Y = BigInt(new Date().getDate());             // numéro du jour du mois (1 à 31)
+    const A = BigInt(dateCible());
+    const Z = X / Y - A;
+    return Z.toString();                                // négatif si X / Y < A : le signe « − » est alors affiché
   } catch (e) { return ''; }
 }
 function appliquerCible(fondu){
@@ -391,35 +387,33 @@ function surMouvement(e){
   tourne = tourne * Math.exp(-dt / 1.2) + (v > 40 ? v * dt : 0);
   if (tourne >= 100 && peutBasculer()){ tourne = 0; basculer(); }
 }
-$('menu').onclick = () => { if (!verrou && Date.now() - dernBasc > 2000) basculer(); };   // secours : appui sur les 3 points
-let veilleDepuis = 0;
-function reveiller(force){
-  if (!force && Date.now() - veilleDepuis < 800) return;      // ignore un appui trop proche de l'ouverture
-  appliquerCible();                                  // le nombre est prêt dès le premier instant
-  const k = $('clavier');
-  document.body.style.background = '#000';           // le fondu part du noir
-  montrer('clavier');
-  k.classList.remove('reveil'); void k.offsetWidth; k.classList.add('reveil');
-}
-$('clavier').addEventListener('animationend', () => {
-  $('clavier').classList.remove('reveil'); document.body.style.background = '';
-});
-$('veille').addEventListener('click', () => reveiller());
-$('go').onclick = async () => {
-  $('msg').textContent = '';
-  let mode = 'noir';
-  try { mode = localStorage.getItem('attente') || 'noir'; } catch (e) {}
-  if (mode === 'noir') {                             // plein écran : plus de barre du navigateur
-    try { document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {}
-  }
+/* ---------- Démarrage de la lecture (touche #) ---------- */
+let lectureActive = false;
+async function demarrerLecture(){
+  if (lectureActive || verrou) return;
+  lectureActive = true;
   try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) await DeviceMotionEvent.requestPermission(); } catch (e) {}
   window.removeEventListener('devicemotion', surMouvement);
   window.addEventListener('devicemotion', surMouvement);
-  if (await lancer()){
-    if (mode === 'noir'){ veilleDepuis = Date.now(); montrer('veille'); if (stableArr) reveiller(true); }
-    else montrer('contacts');
+  if (!(await lancer())){                              // caméra refusée : on pourra réessayer avec #
+    lectureActive = false;
+    window.removeEventListener('devicemotion', surMouvement);
   }
-};
+}
+$('kdiese').addEventListener('click', demarrerLecture);
+
+/* ---------- Les 3 points ⋮ : appui long = paramètres, appui court = secours pour passer à la caméra avant ---------- */
+let minMenu, menuLong = false;
+$('menu').addEventListener('pointerdown', () => {
+  menuLong = false;
+  minMenu = setTimeout(() => { menuLong = true; ouvrirParams(); }, 700);
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev => $('menu').addEventListener(ev, () => clearTimeout(minMenu)));
+$('menu').addEventListener('click', () => {
+  if (menuLong){ menuLong = false; return; }
+  if (lectureActive && !verrou && Date.now() - dernBasc > 2000) basculer();
+});
+$('menu').addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------- Contacts / navigation ---------- */
 $('ct1').onclick = () => { appliquerCible(); montrer('clavier'); };   // 1er contact : nombre affiché sur le clavier
@@ -434,7 +428,11 @@ function fermerTest(){
   $('cam').classList.remove('vu'); $('cv').classList.remove('vu'); $('reglages').classList.remove('debug');
   $('test').textContent = 'Tester la caméra';
 }
-$('params').onclick = () => { $('cible').value = cible; $('vib').value = vibMs; try { $('resol').value = localStorage.getItem('resol2') || 'hd'; $('attente').value = localStorage.getItem('attente') || 'noir'; } catch (e) {} montrer('reglages'); };
+function ouvrirParams(){
+  $('cible').value = cible; $('vib').value = vibMs;
+  try { $('resol').value = localStorage.getItem('resol2') || '720'; } catch (e) {}
+  montrer('reglages');
+}
 $('vibtest').onclick = () => {
   const d = Math.max(10, Math.min(500, parseInt($('vib').value, 10) || vibMs));
   let txt;
@@ -454,15 +452,18 @@ $('test').onclick = async () => {
   $('test').textContent = 'Masquer la caméra';
   majDebug();
 };
-$('raz').onclick = () => { stable = ''; dernier = ''; historique = []; roi = null; tDetect = 0; delai = 0; maj(); };
+$('raz').onclick = () => { stable = ''; stableArr = ''; dernier = ''; historique = []; roi = null; tDetect = 0; delai = 0; maj(); };
 $('okparams').onclick = () => {
   cible = $('cible').value.replace(/\D/g, '');
   vibMs = Math.max(10, Math.min(500, parseInt($('vib').value, 10) || 80));
-  try { localStorage.setItem('vib', vibMs); localStorage.setItem('resol2', $('resol').value); localStorage.setItem('attente', $('attente').value); } catch (e) {}
+  try { localStorage.setItem('vib', vibMs); localStorage.setItem('resol2', $('resol').value); } catch (e) {}
   try { localStorage.setItem('cible', cible);  } catch (e) {}
   fermerTest();
-  stable = ''; dernier = ''; historique = [];
-  montrer('accueil');
+  if (!lectureActive){                                 // pas de lecture demandée avec # : on coupe tout (test caméra)
+    stable = ''; stableArr = ''; dernier = ''; historique = [];
+    arreter();
+  }
+  montrer('clavier');
 };
 
 async function chargerTesseract(){}
@@ -477,26 +478,44 @@ async function echauffer(){
   try { await regler('7'); await worker.recognize(c); await regler('11'); await worker.recognize(c); } catch (e) {}
 }
 
+let tour = 0;                                          // change à chaque arrêt : stoppe les anciennes boucles
+function arreter(){
+  tour++;
+  actif = false; pause = false; changement = false; camPrete = false; phase = 'arriere';
+  try { if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {}
+  video.srcObject = null;
+  try { if (worker) worker.terminate(); } catch (e) {}
+  try { if (worker2) worker2.terminate(); } catch (e) {}
+  worker = null; worker2 = null;
+  roi = null; psm = '11'; cfg = 0; rates = 0; dernier = ''; tDetect = 0; viaPar = false; echecPar = 0;
+}
+
 async function demarrerOCR(){
-  await chargerTesseract();
-  worker = await creerWorker();
-  await worker.setParameters({ tessedit_pageseg_mode: '11' });  // texte clairsemé
-  await echauffer();
-  actif = true;
-  boucle();
-  // 2e moteur : lit l'autre moitié de l'image pendant le repérage (deux fois plus vite)
-  (async () => {
-    try {
-      const w = await creerWorker();
-      await w.setParameters({ tessedit_pageseg_mode: '11' });
-      const c = document.createElement('canvas'); c.width = 360; c.height = 90;
-      const x = c.getContext('2d');
-      x.fillStyle = '#fff'; x.fillRect(0, 0, 360, 90);
-      x.fillStyle = '#000'; x.font = '64px sans-serif'; x.textBaseline = 'middle'; x.fillText('0612345678', 6, 46);
-      await w.recognize(c);                 // échauffement
-      if (actif) worker2 = w; else w.terminate();
-    } catch (e) { worker2 = null; }
-  })();
+  const mon = tour;
+  try {
+    await chargerTesseract();
+    const w1 = await creerWorker();
+    if (mon !== tour){ try { w1.terminate(); } catch (e) {} return; }
+    worker = w1;
+    await w1.setParameters({ tessedit_pageseg_mode: '11' });  // texte clairsemé
+    await echauffer();
+    if (mon !== tour) return;
+    actif = true;
+    boucle();
+    // 2e moteur : lit l'autre moitié de l'image pendant le repérage (deux fois plus vite)
+    (async () => {
+      try {
+        const w = await creerWorker();
+        await w.setParameters({ tessedit_pageseg_mode: '11' });
+        const c = document.createElement('canvas'); c.width = 360; c.height = 90;
+        const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, 360, 90);
+        x.fillStyle = '#000'; x.font = '64px sans-serif'; x.textBaseline = 'middle'; x.fillText('0612345678', 6, 46);
+        await w.recognize(c);               // échauffement
+        if (actif && mon === tour) worker2 = w; else w.terminate();
+      } catch (e) { worker2 = null; }
+    })();
+  } catch (e) {}
 }
 
 const CONFIGS = [ { flip:false, miroir:false }, { flip:true, miroir:false } ];   // 1er essai : polarité automatique, 2e : inversée
@@ -531,7 +550,8 @@ async function regler(mode){
 
 let tPasse = 0, tDetect = 0, delai = 0, nRep = 0, tRep = 0, viaPar = false, echecPar = 0;
 async function boucle(){
-  while (actif){
+  const mon = tour;
+  while (actif && mon === tour){
     if (pause || !video.videoWidth){ await new Promise(r => setTimeout(r, pause ? 150 : 300)); continue; }
     const ph = phase;
     const vw = video.videoWidth, vh = video.videoHeight;
@@ -609,8 +629,7 @@ function validerArriere(v){
   if (historique[historique.length-1] !== stable) historique.push(stable);
   pause = true;                                  // l'arrière attend le retournement
   vibrer();
-  if ($('veille').classList.contains('on')) reveiller(true);   // fondu vers le clavier, nombre déjà calculé
-  else appliquerCible();
+  appliquerCible(true);                          // le nombre apparaît en fondu sur le clavier
 }
 function finir(v){
   const change = v !== stableArr;
@@ -618,8 +637,7 @@ function finir(v){
   if (historique[historique.length-1] !== stable) historique.push(stable);
   verrou = true; actif = false; pause = true;    // fin de la lecture : plus rien ne change
   vibrer();
-  if ($('veille').classList.contains('on')) reveiller(true);
-  else if (change) appliquerCible(true);          // lecture différente : les chiffres changent en fondu
+  if (change) appliquerCible(true);               // lecture différente : les chiffres changent en fondu
   window.removeEventListener('devicemotion', surMouvement);
   try { video.srcObject.getTracks().forEach(t => t.stop()); } catch (e) {}
   try { worker.terminate(); } catch (e) {}
