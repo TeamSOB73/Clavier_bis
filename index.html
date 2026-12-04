@@ -74,6 +74,8 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 .ct{display:flex;align-items:center;gap:20px;padding:10px 22px;font-size:1.12rem}
 .ct:active{background:#24262c}
 .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.15rem;color:#1b1c21;flex:none}
+#clavier{position:relative}
+#op{position:absolute;top:9px;left:13px;font-size:15px;line-height:1;color:#6a6d79;pointer-events:none;z-index:5;font-family:Roboto,system-ui,sans-serif}
 </style>
 </head>
 <body>
@@ -86,6 +88,7 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
 
 <!-- Écran 1 : faux clavier d'appel -->
 <div class="ecran on" id="clavier">
+  <span id="op"></span>
   <div id="actions">
     <div class="act"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><path d="M19 7v6M16 10h6"/></svg><span>Créer un contact</span></div>
     <div class="act"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><path d="M19 7v6M16 10h6"/></svg><span>Ajouter à un contact</span></div>
@@ -148,7 +151,7 @@ body{margin:0;background:#111;color:#fff;font-family:system-ui,sans-serif;height
   <h2 style="margin:0 0 14px">Paramètres</h2>
   <label for="cible" style="color:#aaa;margin-bottom:8px">Date à obtenir (ex. 041226)</label>
   <input id="cible" type="tel" inputmode="numeric" autocomplete="off" placeholder="aucun">
-  <div class="aide">Ton clavier affichera : (nombre du tiers ÷ jour du mois, partie entière) − cette date. Autrement dit : nombre du tiers ÷ jour − nombre affiché = cette date. Laisse vide pour utiliser la date du jour (JJMMAA).</div>
+  <div class="aide">Le nombre Z affiché sur ton clavier vérifie : nombre du tiers ÷ Z = cette date (symbole « / » en haut à gauche) ou, si le nombre du tiers est plus petit que la date : nombre du tiers × Z = cette date (symbole « * »). La date est la partie avant la virgule du résultat. Laisse vide pour la date du jour (JJMMAA). Astuce : une date courte (JJMM, ex. 0412) donne presque toujours un Z sans virgule.</div>
   <label for="vib" style="color:#aaa;margin:10px 0 8px">Vibration à la lecture (durée en ms)</label>
   <input id="vib" type="tel" inputmode="numeric" autocomplete="off" placeholder="80">
   <button class="bouton" id="vibtest">Tester la vibration</button>
@@ -212,26 +215,39 @@ function dateCible(){
   return z(d.getDate()) + z(d.getMonth() + 1) + z(d.getFullYear() % 100);
 }
 function calculer(){
-  // X = nombre du tiers, Y = jour du mois, A = date (Paramètres ou jour), Z = nombre à afficher
-  // Équation : X / Y − Z = A   donc   Z = X / Y − A   (X / Y en partie entière)
+  // X = nombre du tiers, Z = nombre affiché sur ton téléphone, A = date (Paramètres, sinon date du jour JJMMAA)
+  //   X ≥ A : on divise     →  X / Z = A   (symbole « / »)
+  //   X < A : on multiplie  →  X × Z = A   (symbole « * »)
+  // « = A » s'entend en partie entière (avant la virgule). Z a le moins de décimales possible (aucune si ça suffit).
   const b = stable.replace(/\D/g, '');
-  if (!b) return '';
+  if (!b) return null;
   try {
-    const X = BigInt(b);
-    if (X === 0n) return '';
-    const Y = BigInt(new Date().getDate());             // numéro du jour du mois (1 à 31)
-    const A = BigInt(dateCible());
-    const Z = X / Y - A;
-    return Z.toString();                                // négatif si X / Y < A : le signe « − » est alors affiché
-  } catch (e) { return ''; }
+    const X = BigInt(b), A = BigInt(dateCible());
+    if (X === 0n || A === 0n) return null;
+    const diviser = X >= A;
+    let d = 0, S = 0n, ok = false;
+    for (; d <= 12; d++){
+      const p = 10n ** BigInt(d);
+      S = diviser ? (X * p) / A                      // plus grand Z ≤ X / A
+                  : (A * p + X - 1n) / X;            // plus petit Z ≥ A / X
+      if (S > 0n && (diviser ? (X * p) / S : (X * S) / p) === A){ ok = true; break; }
+    }
+    if (!ok) d = 12;
+    const p = 10n ** BigInt(d);
+    let z = (S / p).toString();
+    if (d > 0) z += ',' + (S % p).toString().padStart(d, '0');
+    return { z, op: diviser ? '/' : '*' };
+  } catch (e) { return null; }
 }
 function appliquerCible(fondu){
-  const x = calculer();
-  if (!x) return;
-  if (fondu !== true){ saisie = x; rafraichir(); return; }
-  const a = $('aff');                                  // remplacement discret : fondu des chiffres
-  a.style.transition = 'opacity .35s ease'; a.style.opacity = '0';
-  setTimeout(() => { saisie = x; rafraichir(); a.style.opacity = '1'; }, 380);
+  const r = calculer();
+  if (!r) return;
+  const poser = () => { saisie = r.z; rafraichir(); $('op').textContent = r.op; };
+  if (fondu !== true){ poser(); return; }
+  const a = $('aff'), o = $('op');                    // remplacement discret : fondu des chiffres et du symbole
+  a.style.transition = o.style.transition = 'opacity .35s ease';
+  a.style.opacity = '0'; o.style.opacity = '0';
+  setTimeout(() => { poser(); a.style.opacity = '1'; o.style.opacity = '1'; }, 380);
 }
 kStar.addEventListener('pointerdown', e => {
   try { kStar.setPointerCapture(e.pointerId); } catch (_) {}
